@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim Vector Library - moment and statics check</title>
+<meta name="description" content="Live demo of the Amer Karim Vector Library: moment of a force, moment arm, angle and projection, computed by the same tested module that ships in the package.">
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3;
+    --muted: #8b949e; --accent: #58a6ff; --good: #3fb950; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 28px 0 10px; color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .sub.ar { direction: rtl; text-align: right; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=number] {
+    width: 88px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: #0d1117; color: var(--text); font: inherit; font-variant-numeric: tabular-nums;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 14px; margin: 0; }
+  legend { font-size: .85rem; color: var(--muted); padding: 0 6px; }
+  button {
+    font: inherit; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line);
+    background: #21262d; color: var(--text); cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 600; }
+  button:hover { filter: brightness(1.1); }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: .85rem; }
+  td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0d1117;
+        border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+        white-space: pre-wrap; word-break: break-word; }
+  .note { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+  .err { color: var(--bad); }
+  .ok { color: var(--good); }
+  footer { margin-top: 34px; color: var(--muted); font-size: .85rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Amer Karim Vector Library</h1>
+  <p class="sub">Moment of a force, moment arm, angle and projection. Every number below is computed by the same module the package ships (<code>dist/vec.js</code>), the one the test suite runs against.</p>
+  <p class="sub ar">حاسبة العزم والمسافة العمودية — كل الأرقام محسوبة بالمكتبة نفسها اللي بتتختبر.</p>
+
+  <h2>Inputs</h2>
+  <div class="panel">
+    <div class="row">
+      <fieldset><legend>Reference point o</legend>
+        <div class="row">
+          <div><label for="ox">x</label><input id="ox" type="number" step="any" value="0"></div>
+          <div><label for="oy">y</label><input id="oy" type="number" step="any" value="0"></div>
+          <div><label for="oz">z</label><input id="oz" type="number" step="any" value="0"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Force applied at p</legend>
+        <div class="row">
+          <div><label for="px">x</label><input id="px" type="number" step="any" value="2"></div>
+          <div><label for="py">y</label><input id="py" type="number" step="any" value="0"></div>
+          <div><label for="pz">z</label><input id="pz" type="number" step="any" value="0"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Force F (N)</legend>
+        <div class="row">
+          <div><label for="fx">x</label><input id="fx" type="number" step="any" value="0"></div>
+          <div><label for="fy">y</label><input id="fy" type="number" step="any" value="10"></div>
+          <div><label for="fz">z</label><input id="fz" type="number" step="any" value="0"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="go">Compute</button>
+      <button id="reset">Reset</button>
+      <button id="example">Example: beam reaction</button>
+    </div>
+    <p class="note" id="status">Ready.</p>
+  </div>
+
+  <h2>Results</h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+      <tbody id="out"><tr><td colspan="2" class="note">Press Compute.</td></tr></tbody>
+    </table>
+    <div class="eq" id="eq"></div>
+  </div>
+
+  <footer>
+    MIT licensed. Source and tests: <a href="https://github.com/amerkarim114-hab/Amer-Karim-Vector-Library">Amer-Karim-Vector-Library</a>.
+    Built by Amer Karim.
+  </footer>
+</main>
+
+<script type="module">
+import {
+  vec, sub, dot, cross, norm, normSq, angleDeg, momentArm, component, roundV,
+} from "./dist/vec.js";
+
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+const fmt = (x, dp = 4) => {
+  const r = Math.round(x * 10 ** dp) / 10 ** dp || 0;
+  return r.toFixed(dp);
+};
+const vfmt = (v) => "(" + v.map((c) => fmt(c)).join(", ") + ")";
+
+function readV(prefix) {
+  return vec(num(prefix + "x"), num(prefix + "y"), num(prefix + "z"));
+}
+
+function compute() {
+  const out = $("out");
+  const eq = $("eq");
+  const status = $("status");
+  out.innerHTML = "";
+  eq.textContent = "";
+  status.className = "note";
+  status.textContent = "Computing...";
+
+  try {
+    const o = readV("o");
+    const p = readV("p");
+    const F = readV("f");
+    const r = sub(p, o);
+
+    if (norm(F) === 0) throw new RangeError("The force is zero, so it has no moment and no line of action.");
+    if (norm(r) === 0) throw new RangeError("The point of application is the reference point, so the moment is zero by definition. Move p or o.");
+
+    const M = cross(r, F);
+    const d = momentArm(o, p, F);
+    const theta = angleDeg(r, F);
+    const along = component(F, r);
+    const fPerp = Math.sqrt(Math.max(0, normSq(F) - along * along));
+
+    const rows = [
+      ["Position vector r = p - o", vfmt(r) + " m"],
+      ["Force F", vfmt(F) + " N"],
+      ["|F|", fmt(norm(F)) + " N"],
+      ["|r|", fmt(norm(r)) + " m"],
+      ["Angle between r and F", fmt(theta) + " deg"],
+      ["Moment M = r x F", vfmt(M) + " N m"],
+      ["|M|", fmt(norm(M)) + " N m"],
+      ["Moment arm d = |M| / |F|", fmt(d) + " m"],
+      ["Check: |r| sin(theta)", fmt(norm(r) * Math.sin((theta * Math.PI) / 180)) + " m"],
+      ["Component of F along r", fmt(along) + " N"],
+      ["Perpendicular part of F", fmt(fPerp) + " N"],
+      ["Check: d = |F_perp| |r| / |F|", fmt((fPerp * norm(r)) / norm(F)) + " m"],
+    ];
+
+    for (const [k, v] of rows) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      const td2 = document.createElement("td");
+      td1.textContent = k;
+      td2.className = "num";
+      td2.textContent = v;
+      tr.append(td1, td2);
+      out.append(tr);
+    }
+
+    const turn = dot(M, vec(0, 0, 1)) >= 0 ? "anticlockwise" : "clockwise";
+    eq.textContent =
+      "M = r x F = " + vfmt(roundV(r)) + " x " + vfmt(roundV(F)) + " = " + vfmt(roundV(M)) + " N m\n" +
+      "|M| = " + fmt(norm(M)) + " N m, turning " + turn + " about the z axis\n" +
+      "d = |M| / |F| = " + fmt(norm(M)) + " / " + fmt(norm(F)) + " = " + fmt(d) + " m";
+
+    status.className = "note ok";
+    status.textContent = "Done. All values from dist/vec.js.";
+  } catch (e) {
+    status.className = "note err";
+    status.textContent = e instanceof Error ? e.message : String(e);
+    eq.textContent = "";
+  }
+}
+
+$("go").addEventListener("click", compute);
+
+$("reset").addEventListener("click", () => {
+  const v = { ox: 0, oy: 0, oz: 0, px: 2, py: 0, pz: 0, fx: 0, fy: 10, fz: 0 };
+  for (const [k, val] of Object.entries(v)) $(k).value = val;
+  $("out").innerHTML = '<tr><td colspan="2" class="note">Press Compute.</td></tr>';
+  $("eq").textContent = "";
+  $("status").className = "note";
+  $("status").textContent = "Ready.";
+});
+
+$("example").addEventListener("click", () => {
+  // A 4 m beam pivoted at o, a 300 N load at 2.5 m, so the reaction moment is 750 N m.
+  const v = { ox: 0, oy: 0, oz: 0, px: 2.5, py: 0, pz: 0, fx: 0, fy: -300, fz: 0 };
+  for (const [k, val] of Object.entries(v)) $(k).value = val;
+  compute();
+});
+</script>
+</body>
+</html>
